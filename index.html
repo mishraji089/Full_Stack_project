@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="eventApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Management - Zomato Style</title>
+    
+    <!-- AngularJS & jQuery -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Configuration for Zomato Branding -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        zomato: '#E23744',       /* Zomato Primary Red */
+                        zomatodark: '#CB202D',   /* Zomato Dark Hover */
+                        lightbg: '#F8F8F8'       /* Soft off-white background */
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Hide form initially for jQuery slideToggle to work properly */
+        #eventForm { display: none; }
+        
+        /* Custom scrollbar for a polished look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-lightbg text-gray-800 font-sans antialiased min-h-screen pb-10" ng-controller="EventController">
+
+    <!-- Navbar / Header Area -->
+    <header class="bg-white shadow-sm border-b border-gray-200 py-4 px-6 mb-8">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <h1 class="text-3xl font-extrabold tracking-tight text-black italic">
+                event<span class="text-zomato">hub</span>
+            </h1>
+            <div class="w-10 h-10 rounded-full bg-gray-200 overflow-hidden border-2 border-white shadow">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Dhruv" alt="User Avatar">
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6">
+        
+        <!-- Controls & Zomato-Style Search Bar -->
+        <div class="flex flex-col md:flex-row items-center gap-4 mb-8">
+            
+            <button id="toggleFormBtn" class="bg-zomato hover:bg-zomatodark text-white px-6 py-3.5 rounded-xl font-semibold shadow-lg shadow-red-500/30 transition-all active:scale-95 flex-shrink-0">
+                + Add Event
+            </button>
+            
+            <!-- Unified Search & Filter Pill -->
+            <div class="flex-1 w-full flex flex-wrap md:flex-nowrap items-center bg-white rounded-xl shadow-md border border-gray-100 p-2 focus-within:ring-2 focus-within:ring-zomato/20 transition-all">
+                
+                <!-- Search -->
+                <div class="flex items-center flex-1 px-4 py-2 min-w-[200px]">
+                    <svg class="w-5 h-5 text-zomato mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" ng-model="searchText" placeholder="Search events or locations..." class="w-full focus:outline-none text-gray-700 bg-transparent placeholder-gray-400 text-lg">
+                </div>
+
+                <div class="hidden md:block w-px h-8 bg-gray-200 mx-2"></div>
+
+                <!-- Date Range -->
+                <div class="flex items-center px-4 py-2 border-t md:border-t-0 border-gray-100 w-full md:w-auto">
+                    <span class="text-gray-400 text-sm mr-2">From</span>
+                    <input type="date" ng-model="filterStartDate" class="focus:outline-none text-gray-700 bg-transparent cursor-pointer font-medium">
+                    
+                    <span class="text-gray-400 text-sm mx-3">To</span>
+                    <input type="date" ng-model="filterEndDate" class="focus:outline-none text-gray-700 bg-transparent cursor-pointer font-medium">
+                </div>
+
+                <button ng-click="clearFilters()" class="ml-auto md:ml-4 px-4 py-2 text-sm text-gray-500 hover:text-zomato font-medium hover:bg-red-50 rounded-lg transition-colors">
+                    Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- Add / Edit Form Card -->
+        <div id="eventForm" class="bg-white p-8 rounded-2xl shadow-xl border border-gray-100 mb-8 max-w-2xl mx-auto">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-4">
+                {{ isEditing ? '✏️ Edit Event Details' : '✨ Create a New Event' }}
+            </h3>
+            
+            <form ng-submit="saveEvent()" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Event Title</label>
+                    <input type="text" ng-model="currentEvent.title" placeholder="e.g., The Grand Food Festival" required
+                           class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-zomato focus:border-transparent transition-all">
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Date</label>
+                        <input type="date" ng-model="currentEvent.date" required
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-zomato focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Location</label>
+                        <input type="text" ng-model="currentEvent.location" placeholder="e.g., Connaught Place, Delhi" required
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-zomato focus:border-transparent transition-all">
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3 pt-4">
+                    <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-lg shadow-lg shadow-green-500/30 transition-all active:scale-95">
+                        {{ isEditing ? 'Update Event' : 'Save Event' }}
+                    </button>
+                    <button type="button" ng-click="cancelEdit()" class="px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Events Table Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-xs tracking-wider">
+                            <th class="py-4 px-6 font-semibold">Event Title</th>
+                            <th class="py-4 px-6 font-semibold">Date</th>
+                            <th class="py-4 px-6 font-semibold">Location</th>
+                            <th class="py-4 px-6 font-semibold text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr ng-repeat="event in filteredEvents = (events | filter:searchText | filter:dateRangeFilter)" 
+                            class="hover:bg-red-50/30 transition-colors group">
+                            
+                            <td class="py-4 px-6">
+                                <p class="font-bold text-gray-900 text-lg">{{ event.title }}</p>
+                            </td>
+                            
+                            <td class="py-4 px-6">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+                                    📅 {{ event.date | date:'mediumDate' }}
+                                </span>
+                            </td>
+                            
+                            <td class="py-4 px-6">
+                                <div class="flex items-center text-gray-600">
+                                    <svg class="w-4 h-4 mr-1 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path></svg>
+                                    {{ event.location }}
+                                </div>
+                            </td>
+                            
+                            <td class="py-4 px-6 text-right">
+                                <div class="flex justify-end gap-2 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button ng-click="editEvent(event)" class="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors" title="Edit">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                    <button ng-click="deleteEvent(event.id)" class="p-2 text-zomato bg-red-50 hover:bg-red-100 rounded-lg transition-colors" title="Delete">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Empty State -->
+                        <tr ng-if="filteredEvents.length === 0">
+                            <td colspan="4" class="py-12 text-center">
+                                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+                                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <h3 class="text-lg font-medium text-gray-900">No events found</h3>
+                                <p class="text-gray-500 mt-1">Try adjusting your search or date filters.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // jQuery for sliding the form
+        $(document).ready(function() {
+            $('#toggleFormBtn').click(function() {
+                $('#eventForm').slideToggle(300); // 300ms smooth slide
+            });
+        });
+
+        // AngularJS Application
+        var app = angular.module('eventApp', []);
+
+        app.controller('EventController', function($scope) {
+            
+            // Dummy Data
+            $scope.events = [
+                { id: 1, title: 'Developer Meetup', date: new Date('2026-05-15'), location: 'Delhi, India' },
+                { id: 2, title: 'Cloud Computing Workshop', date: new Date('2026-06-10'), location: 'Virtual' },
+                { id: 3, title: 'Startup Pitch Night', date: new Date('2026-07-22'), location: 'Mumbai, India' },
+                { id: 4, title: 'AI Hackathon', date: new Date('2026-08-05'), location: 'Bangalore, India' }
+            ];
+
+            $scope.currentEvent = {};
+            $scope.isEditing = false;
+            
+            // Filter Models
+            $scope.searchText = ''; 
+            $scope.filterStartDate = null;
+            $scope.filterEndDate = null;
+            
+            var nextId = 5;
+
+            // Date Range Filter Logic
+            $scope.dateRangeFilter = function(event) {
+                if (!$scope.filterStartDate && !$scope.filterEndDate) return true;
+
+                var eventDate = new Date(event.date).setHours(0,0,0,0);
+                var start = $scope.filterStartDate ? new Date($scope.filterStartDate).setHours(0,0,0,0) : null;
+                var end = $scope.filterEndDate ? new Date($scope.filterEndDate).setHours(0,0,0,0) : null;
+
+                if (start && eventDate < start) return false;
+                if (end && eventDate > end) return false;
+
+                return true;
+            };
+
+            $scope.clearFilters = function() {
+                $scope.searchText = '';
+                $scope.filterStartDate = null;
+                $scope.filterEndDate = null;
+            };
+
+            // CRUD Logic
+            $scope.saveEvent = function() {
+                if ($scope.isEditing) {
+                    for (var i = 0; i < $scope.events.length; i++) {
+                        if ($scope.events[i].id === $scope.currentEvent.id) {
+                            $scope.events[i] = angular.copy($scope.currentEvent);
+                            break;
+                        }
+                    }
+                } else {
+                    var newEvent = angular.copy($scope.currentEvent);
+                    newEvent.id = nextId++;
+                    $scope.events.push(newEvent);
+                }
+                $scope.resetForm();
+                $('#eventForm').slideUp(300); 
+            };
+
+            $scope.editEvent = function(event) {
+                $scope.currentEvent = angular.copy(event);
+                $scope.currentEvent.date = new Date(event.date);
+                $scope.isEditing = true;
+                
+                // Scroll to top to see the form
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                $('#eventForm').slideDown(300); 
+            };
+
+            $scope.deleteEvent = function(id) {
+                if (confirm('Are you sure you want to permanently delete this event?')) {
+                    $scope.events = $scope.events.filter(function(event) {
+                        return event.id !== id;
+                    });
+                }
+            };
+
+            $scope.resetForm = function() {
+                $scope.currentEvent = {};
+                $scope.isEditing = false;
+            };
+            
+            $scope.cancelEdit = function() {
+                $scope.resetForm();
+                $('#eventForm').slideUp(300);
+            };
+        });
+    </script>
+</body>
+</html>
